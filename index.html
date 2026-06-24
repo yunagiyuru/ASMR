@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>夜想録 — ASMRログ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #11111b;
+    --bg-grad: #161726;
+    --surface: #1b1c2b;
+    --surface-2: #232539;
+    --surface-3: #2b2d45;
+    --line: #33354f;
+    --text: #ECE9F7;
+    --muted: #8b88a6;
+    --accent: #a78bff;
+    --accent-soft: rgba(167,139,255,0.18);
+    --accent-glow: rgba(167,139,255,0.45);
+    --gold: #f3c969;
+    --danger: #ff8da1;
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(circle at 20% 0%, var(--bg-grad), var(--bg) 60%);
+    color:var(--text);
+    font-family:'Noto Sans JP', sans-serif;
+    min-height:100vh;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    padding-bottom: 56px;
+  }
+  ::selection{ background:var(--accent-soft); }
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky; top:0; z-index:20;
+    padding: 28px 22px 18px;
+    background: linear-gradient(180deg, rgba(17,17,27,0.97), rgba(17,17,27,0.86) 70%, transparent);
+    backdrop-filter: blur(10px);
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand h1{
+    font-family:'Zen Maru Gothic', sans-serif;
+    font-weight:900;
+    font-size: clamp(22px, 3.4vw, 30px);
+    margin:0;
+    letter-spacing: .02em;
+    background: linear-gradient(120deg, #fff, var(--accent) 80%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand p{ margin:2px 0 0; font-size:12.5px; color:var(--muted); letter-spacing:.04em;}
+  .wave-mark{ width:40px; height:40px; flex-shrink:0; }
+  .wave-mark svg rect{ animation: pulse 1.8s ease-in-out infinite; transform-origin: center; }
+  @media (prefers-reduced-motion: reduce){ .wave-mark svg rect{ animation:none; } }
+  .wave-mark svg rect:nth-child(1){ animation-delay:0s; }
+  .wave-mark svg rect:nth-child(2){ animation-delay:.15s; }
+  .wave-mark svg rect:nth-child(3){ animation-delay:.3s; }
+  .wave-mark svg rect:nth-child(4){ animation-delay:.45s; }
+  .wave-mark svg rect:nth-child(5){ animation-delay:.6s; }
+  @keyframes pulse{
+    0%,100%{ transform: scaleY(0.4); }
+    50%{ transform: scaleY(1); }
+  }
+
+  .stat-pill{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius: 999px; padding:8px 16px;
+    font-size:12.5px; color:var(--muted); white-space:nowrap;
+  }
+  .stat-pill b{ color:var(--text); font-weight:700; }
+
+  /* ---------- Layout ---------- */
+  main{ padding: 6px 22px 40px; max-width: 1100px; margin: 0 auto; }
+
+  .toolbar{
+    display:flex; gap:10px; margin: 4px 0 22px; flex-wrap:wrap;
+  }
+  .search-wrap{
+    flex:1 1 220px; position:relative;
+  }
+  .search-wrap input{
+    width:100%; padding: 13px 16px 13px 40px; border-radius: 14px;
+    border:1px solid var(--line); background:var(--surface);
+    color:var(--text); font-size:15px; font-family:inherit;
+  }
+  .search-wrap input::placeholder{ color: var(--muted); }
+  .search-wrap svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); opacity:.6; }
+  .filter-select{
+    padding: 13px 14px; border-radius:14px; border:1px solid var(--line);
+    background:var(--surface); color:var(--text); font-size:14px; font-family:inherit;
+  }
+
+  .grid{
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius: var(--radius);
+    overflow:hidden; display:flex; flex-direction:column;
+    transition: border-color .2s, transform .15s;
+  }
+  .card:active{ transform: scale(0.99); }
+  .thumb{
+    aspect-ratio: 16/9; width:100%; background: var(--surface-2);
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb .noimg{ color:var(--muted); font-size:13px; }
+  .play-badge{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,.55));
+    opacity:0; transition:opacity .15s;
+  }
+  .card:hover .play-badge, .card:active .play-badge{ opacity:1; }
+  .play-badge svg{ filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
+
+  .card-body{ padding: 14px 16px 16px; display:flex; flex-direction:column; gap:10px; flex:1; }
+  .card-title{ font-weight:700; font-size:15.5px; line-height:1.4; }
+  .card-meta{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .tag{
+    font-size:11.5px; padding:4px 10px; border-radius:999px;
+    background:var(--accent-soft); color:var(--accent); font-weight:500; white-space:nowrap;
+  }
+  .date{ font-size:11.5px; color:var(--muted); }
+
+  .pulses{ display:flex; gap:4px; align-items:flex-end; height:18px; }
+  .pulses i{
+    width:6px; border-radius:3px; background:var(--line); display:block;
+  }
+  .pulses i.on{ background: var(--gold); box-shadow: 0 0 8px rgba(243,201,105,0.5); }
+  .pulses i:nth-child(1){height:40%;} .pulses i:nth-child(2){height:60%;}
+  .pulses i:nth-child(3){height:100%;} .pulses i:nth-child(4){height:75%;} .pulses i:nth-child(5){height:55%;}
+
+  .note{ font-size:13px; color:var(--muted); line-height:1.5; max-height:3.2em; overflow:hidden; }
+
+  .card-actions{ display:flex; gap:8px; margin-top:auto; }
+  .btn{
+    flex:1; padding: 11px 0; border-radius:12px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--text); font-size:13.5px; font-weight:500;
+    font-family:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn:active{ background:var(--surface-3); }
+  .btn.link{ color: var(--accent); border-color: var(--accent-soft); }
+  .btn.danger{ color: var(--danger); }
+
+  .empty{
+    grid-column:1/-1; text-align:center; padding: 60px 20px; color:var(--muted);
+  }
+  .empty .wave-mark{ margin:0 auto 14px; width:54px; height:54px; opacity:.6; }
+  .empty h2{ font-family:'Zen Maru Gothic'; color:var(--text); font-size:18px; margin:0 0 8px; }
+  .empty p{ font-size:13.5px; margin:0; }
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed; right:24px; bottom:28px; z-index:30;
+    width:60px; height:60px; border-radius:50%;
+    background: linear-gradient(135deg, var(--accent), #7d63e0);
+    border:none; color:#fff; font-size:30px; font-weight:300;
+    box-shadow: 0 10px 30px var(--accent-glow);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; line-height:0;
+  }
+  .fab:active{ transform: scale(0.94); }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background: rgba(8,8,14,0.72); backdrop-filter: blur(4px);
+    z-index:40; display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none; transition: opacity .2s;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  @media (min-width: 700px){ .overlay{ align-items:center; } }
+
+  .sheet{
+    background: var(--surface); width:100%; max-width: 560px;
+    border-radius: 24px 24px 0 0; padding: 22px 22px 28px;
+    max-height: 90vh; overflow-y:auto;
+    transform: translateY(30px); transition: transform .25s;
+    border: 1px solid var(--line); border-bottom:none;
+  }
+  @media (min-width: 700px){ .sheet{ border-radius:24px; border-bottom:1px solid var(--line); margin-bottom: 30px;} }
+  .overlay.show .sheet{ transform: translateY(0); }
+
+  .sheet-handle{ width:40px; height:4px; background:var(--line); border-radius:2px; margin:0 auto 18px; }
+  .sheet h2{ font-family:'Zen Maru Gothic'; font-size:19px; margin: 0 0 18px; }
+
+  .field{ margin-bottom: 16px; }
+  .field label{ display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px; font-weight:500; }
+  .field input, .field textarea, .field select{
+    width:100%; padding: 13px 14px; border-radius:12px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--text); font-size:15px; font-family:inherit; resize:none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{
+    outline:2px solid var(--accent); outline-offset:1px;
+  }
+  .field textarea{ min-height: 70px; }
+
+  .rating-pick{ display:flex; gap:10px; }
+  .rating-pick button{
+    flex:1; height:46px; border-radius:12px; border:1px solid var(--line);
+    background:var(--surface-2); display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .rating-pick button .pulses i{ width:5px; }
+  .rating-pick button.active{ border-color: var(--gold); background: rgba(243,201,105,0.12); }
+
+  .preview{
+    margin-top:6px; border-radius:12px; overflow:hidden; aspect-ratio:16/9; background:var(--surface-2);
+    display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12.5px;
+  }
+  .preview img{ width:100%; height:100%; object-fit:cover; }
+
+  .sheet-actions{ display:flex; gap:10px; margin-top: 22px; }
+  .sheet-actions .btn{ padding: 14px 0; font-size:15px; }
+  .btn.primary{
+    background: linear-gradient(135deg, var(--accent), #7d63e0); border:none; color:#fff; font-weight:700;
+  }
+
+  .toast{
+    position:fixed; bottom: 100px; left:50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface-3); color:var(--text); padding: 12px 20px; border-radius: 999px;
+    font-size:13.5px; border:1px solid var(--line); z-index:50; opacity:0; transition: all .25s;
+    pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  .loading{ text-align:center; padding:60px; color:var(--muted); font-size:13.5px; grid-column:1/-1; }
+
+  /* ---------- thumbnail / title fetch enhancements ---------- */
+  .thumb img{ opacity:0; animation: thumbIn .35s ease forwards; }
+  @keyframes thumbIn{ to{ opacity:1; } }
+
+  .spinner{
+    width:14px; height:14px; border-radius:50%;
+    border:2px solid var(--line); border-top-color: var(--accent);
+    animation: spin .7s linear infinite; display:inline-block; vertical-align:middle;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){ .spinner{ animation-duration:1.4s; } .thumb img{ animation:none; opacity:1; } }
+
+  .title-status{
+    display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted);
+    margin-top:6px; min-height:16px;
+  }
+  .title-status.ok{ color: #8fdfb0; }
+  .title-status.fail{ color: var(--danger); }
+
+  .card{ opacity:0; transform: translateY(10px); animation: cardIn .35s ease forwards; }
+  @keyframes cardIn{ to{ opacity:1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce){ .card{ animation:none; opacity:1; transform:none; } }
+
+  .field.locked input{ color: var(--text); }
+  .field .field-label-row{ display:flex; align-items:center; justify-content:space-between; }
+  .field .field-label-row button{
+    background:none; border:none; color:var(--accent); font-size:11.5px; cursor:pointer; padding:0;
+    font-family:inherit; text-decoration:underline;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="wave-mark">
+      <svg viewBox="0 0 40 40" width="40" height="40">
+        <rect x="2"  y="10" width="5" height="20" rx="2.5" fill="#a78bff"></rect>
+        <rect x="11" y="4"  width="5" height="32" rx="2.5" fill="#a78bff"></rect>
+        <rect x="20" y="14" width="5" height="12" rx="2.5" fill="#a78bff"></rect>
+        <rect x="29" y="0"  width="5" height="40" rx="2.5" fill="#a78bff"></rect>
+        <rect x="29" y="0"  width="0" height="0"></rect>
+      </svg>
+    </div>
+    <div>
+      <h1>夜想録</h1>
+      <p>聴いたASMRを、そっと記録する</p>
+    </div>
+  </div>
+  <div class="stat-pill" id="statPill"><b>0</b> 件の記録</div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b88a6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="タイトル・カテゴリで検索…">
+    </div>
+    <select id="sortSelect" class="filter-select">
+      <option value="new">新しい順</option>
+      <option value="old">古い順</option>
+      <option value="rating">評価が高い順</option>
+    </select>
+  </div>
+
+  <div class="grid" id="grid">
+    <div class="loading">読み込み中…</div>
+  </div>
+</main>
+
+<button class="fab" id="addBtn" aria-label="新しい記録を追加">＋</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="sheetTitle">新しい記録</h2>
+
+    <div class="field">
+      <label for="inpUrl">YouTubeリンク</label>
+      <input id="inpUrl" type="url" placeholder="https://www.youtube.com/watch?v=…" autocapitalize="off" autocorrect="off">
+    </div>
+    <div class="preview" id="preview">URLを入力すると、ここにサムネイルが表示されます</div>
+
+    <div class="field">
+      <div class="field-label-row">
+        <label for="inpTitle">タイトル</label>
+        <button type="button" id="refetchTitleBtn">YouTubeから再取得</button>
+      </div>
+      <input id="inpTitle" type="text" placeholder="URLを入力すると自動で入ります（編集も可）">
+      <div class="title-status" id="titleStatus"></div>
+    </div>
+
+    <div class="field">
+      <label for="inpCategory">カテゴリ</label>
+      <input id="inpCategory" type="text" placeholder="例：囁き声 / タッピング / 耳かき" list="catList">
+      <datalist id="catList"></datalist>
+    </div>
+
+    <div class="field">
+      <label>満足度</label>
+      <div class="rating-pick" id="ratingPick"></div>
+    </div>
+
+    <div class="field">
+      <label for="inpNote">メモ</label>
+      <textarea id="inpNote" placeholder="音質、リラックス度、おすすめの時間帯など"></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn" id="cancelBtn">キャンセル</button>
+      <button class="btn primary" id="saveBtn">保存する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const grid = document.getElementById('grid');
+  const overlay = document.getElementById('overlay');
+  const sheetTitle = document.getElementById('sheetTitle');
+  const inpUrl = document.getElementById('inpUrl');
+  const inpTitle = document.getElementById('inpTitle');
+  const inpCategory = document.getElementById('inpCategory');
+  const inpNote = document.getElementById('inpNote');
+  const preview = document.getElementById('preview');
+  const ratingPick = document.getElementById('ratingPick');
+  const statPill = document.getElementById('statPill');
+  const searchInput = document.getElementById('searchInput');
+  const sortSelect = document.getElementById('sortSelect');
+  const toast = document.getElementById('toast');
+  const catList = document.getElementById('catList');
+  const titleStatus = document.getElementById('titleStatus');
+  const refetchTitleBtn = document.getElementById('refetchTitleBtn');
+  let titleWasAutoFilled = false;
+  let titleFetchTimer = null;
+
+  const STORAGE_KEY = 'entries';
+  let entries = [];
+  let editingId = null;
+  let currentRating = 0;
+  let loaded = false;
+
+  // ---------- helpers ----------
+  // URL()でのパースは「https://が無い」「微妙な書式違い」で失敗しやすいため、
+  // 正規表現でゆるく動画IDを抜き出す方式に変更（多少崩れたURLでも拾える）
+  function extractVideoId(input){
+    if(!input) return null;
+    const str = String(input).trim();
+    const patterns = [
+      /youtu\.be\/([A-Za-z0-9_-]{11})/,
+      /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
+      /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/,
+      /youtube\.com\/live\/([A-Za-z0-9_-]{11})/,
+      /youtube\.com\/v\/([A-Za-z0-9_-]{11})/,
+      /[?&]v=([A-Za-z0-9_-]{11})/ // youtube.com/watch?v=, m.youtube.com, attribution_link 等を広くカバー
+    ];
+    for(const re of patterns){
+      const m = str.match(re);
+      if(m) return m[1];
+    }
+    return null;
+  }
+
+  // i.ytimg.com は YouTubeサムネイルの実体ホスト。oEmbedが返すthumbnail_urlを最優先で使い、
+  // それが無い/失敗した場合に解像度違いを順に試す（onerrorでカスケード）。
+  function thumbCandidates(videoId, preferredUrl){
+    const guesses = ['hqdefault','sddefault','maxresdefault','mqdefault','default']
+      .map(q => `https://i.ytimg.com/vi/${videoId}/${q}.jpg`);
+    const list = preferredUrl ? [preferredUrl, ...guesses] : guesses;
+    return [...new Set(list)];
+  }
+  window.__thumbError = function(img){
+    let cands = [];
+    try{ cands = JSON.parse(img.dataset.cands || '[]'); }catch(e){ cands = []; }
+    const next = (parseInt(img.dataset.idx || '0', 10)) + 1;
+    if(next < cands.length){
+      img.dataset.idx = String(next);
+      img.src = cands[next];
+    }else{
+      img.parentElement.innerHTML = '<div class="noimg">サムネイル取得不可</div>';
+    }
+  };
+  function thumbImgHtml(videoId, preferredUrl, extraClass){
+    const cands = thumbCandidates(videoId, preferredUrl);
+    return `<img class="yt-thumb ${extraClass||''}" data-vid="${videoId}" data-idx="0" data-cands='${JSON.stringify(cands).replace(/'/g,'&#39;')}' src="${cands[0]}" alt="" loading="lazy" onerror="window.__thumbError(this)">`;
+  }
+
+  // YouTube oEmbed: APIキー不要でタイトル・サムネイルを取得できる公式エンドポイント。
+  // GitHub Pages等のhttps配信下ではfetch()のCORSも正しく通る(YouTube側がAccess-Control-Allow-Origin: *を返す)。
+  async function fetchYoutubeMeta(videoUrl){
+    try{
+      const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl)}&format=json`);
+      if(!res.ok) return null;
+      const data = await res.json();
+      if(data && data.title) return { title: data.title, thumbnailUrl: data.thumbnail_url || null };
+      return null;
+    }catch(e){
+      return null;
+    }
+  }
+
+
+  function fmtDate(iso){
+    const d = new Date(iso);
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> toast.classList.remove('show'), 1800);
+  }
+
+  function escapeHtml(str){
+    return (str||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function pulsesHtml(rating, size){
+    let h = '<div class="pulses">';
+    for(let i=1;i<=5;i++){ h += `<i class="${i<=rating?'on':''}"></i>`; }
+    h += '</div>';
+    return h;
+  }
+
+  // ---------- storage ----------
+  // GitHub Pagesなど普通のWebサイトとして動かす前提なので、標準のlocalStorageを使う。
+  // (このアプリのオリジン=同じURLでアクセスした人/ブラウザにのみ保存される。他人とは共有されない)
+  const LS_KEY = 'yasoroku_' + STORAGE_KEY;
+
+  async function loadEntries(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      entries = [];
+      showToast('保存データの読み込みに失敗しました');
+    }
+    loaded = true;
+    render();
+  }
+
+  async function persist(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(entries));
+    }catch(e){
+      showToast('保存に失敗しました（ブラウザのストレージ容量不足など）');
+    }
+  }
+
+  // ---------- rendering ----------
+  function updateCategoryList(){
+    const cats = [...new Set(entries.map(e => e.category).filter(Boolean))];
+    catList.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+  }
+
+  function getFiltered(){
+    const q = searchInput.value.trim().toLowerCase();
+    let list = entries.filter(e =>
+      !q || (e.title||'').toLowerCase().includes(q) || (e.category||'').toLowerCase().includes(q)
+    );
+    const sort = sortSelect.value;
+    list = list.slice().sort((a,b)=>{
+      if(sort === 'old') return new Date(a.createdAt) - new Date(b.createdAt);
+      if(sort === 'rating') return (b.rating||0) - (a.rating||0) || new Date(b.createdAt)-new Date(a.createdAt);
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+    return list;
+  }
+
+  function render(){
+    statPill.innerHTML = `<b>${entries.length}</b> 件の記録`;
+    updateCategoryList();
+
+    if(!loaded){
+      grid.innerHTML = '<div class="loading">読み込み中…</div>';
+      return;
+    }
+
+    const list = getFiltered();
+
+    if(entries.length === 0){
+      grid.innerHTML = `
+        <div class="empty">
+          <div class="wave-mark"><svg viewBox="0 0 40 40" width="54" height="54">
+            <rect x="2" y="10" width="5" height="20" rx="2.5" fill="#8b88a6"></rect>
+            <rect x="11" y="4" width="5" height="32" rx="2.5" fill="#8b88a6"></rect>
+            <rect x="20" y="14" width="5" height="12" rx="2.5" fill="#8b88a6"></rect>
+            <rect x="29" y="0" width="5" height="40" rx="2.5" fill="#8b88a6"></rect>
+          </svg></div>
+          <h2>まだ記録がありません</h2>
+          <p>右下の＋ボタンから、今夜聴いたASMRを記録してみましょう</p>
+        </div>`;
+      return;
+    }
+
+    if(list.length === 0){
+      grid.innerHTML = `<div class="empty"><h2>見つかりませんでした</h2><p>検索条件を変えてみてください</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(e => {
+      const vid = extractVideoId(e.url);
+      const thumbHtml = vid
+        ? `${thumbImgHtml(vid, e.thumbnailUrl)}
+           <div class="play-badge"><svg width="46" height="46" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,0.45)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg></div>`
+        : `<div class="noimg">サムネイルなし</div>`;
+
+      return `
+        <div class="card" data-id="${e.id}">
+          <div class="thumb" ${vid ? `onclick="window.__openLink('${e.id}')"` : ''}>${thumbHtml}</div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(e.title) || '(無題)'}</div>
+            <div class="card-meta">
+              ${e.category ? `<span class="tag">${escapeHtml(e.category)}</span>` : '<span></span>'}
+              <span class="date">${fmtDate(e.createdAt)}</span>
+            </div>
+            ${pulsesHtml(e.rating || 0)}
+            ${e.note ? `<div class="note">${escapeHtml(e.note)}</div>` : ''}
+            <div class="card-actions">
+              <button class="btn link" onclick="window.__openLink('${e.id}')" ${vid ? '' : 'disabled'}>視聴する</button>
+              <button class="btn" onclick="window.__editEntry('${e.id}')">編集</button>
+              <button class="btn danger" onclick="window.__deleteEntry('${e.id}')">削除</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---------- modal ----------
+  function buildRatingPicker(){
+    ratingPick.innerHTML = '';
+    for(let i=1;i<=5;i++){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = pulsesHtml(i);
+      b.addEventListener('click', ()=>{ currentRating = i; refreshRatingButtons(); });
+      ratingPick.appendChild(b);
+    }
+    refreshRatingButtons();
+  }
+  function refreshRatingButtons(){
+    [...ratingPick.children].forEach((btn, idx) => {
+      btn.classList.toggle('active', idx+1 === currentRating);
+    });
+  }
+
+  let lastFetchedThumb = { vid: null, url: null };
+
+  function openModal(entry){
+    editingId = entry ? entry.id : null;
+    sheetTitle.textContent = entry ? '記録を編集' : '新しい記録';
+    inpUrl.value = entry ? entry.url : '';
+    inpTitle.value = entry ? entry.title : '';
+    inpCategory.value = entry ? entry.category : '';
+    inpNote.value = entry ? entry.note : '';
+    currentRating = entry ? (entry.rating || 0) : 0;
+    titleWasAutoFilled = false;
+    titleStatus.textContent = '';
+    titleStatus.className = 'title-status';
+    lastFetchedThumb = { vid: extractVideoId(entry ? entry.url : ''), url: entry ? entry.thumbnailUrl : null };
+    refreshRatingButtons();
+    updatePreview();
+    overlay.classList.add('show');
+  }
+  function closeModal(){
+    overlay.classList.remove('show');
+  }
+
+  async function runTitleFetch(force){
+    const url = inpUrl.value.trim();
+    const vid = extractVideoId(url);
+    if(!vid){
+      titleStatus.textContent = '';
+      titleStatus.className = 'title-status';
+      return;
+    }
+    if(!force && inpTitle.value.trim() && !titleWasAutoFilled){
+      // タイトルは尊重するが、サムネイルだけは正確な情報を裏で取得しておく
+      const meta = await fetchYoutubeMeta(url);
+      if(meta && meta.thumbnailUrl && extractVideoId(inpUrl.value) === vid){
+        lastFetchedThumb = { vid, url: meta.thumbnailUrl };
+        updatePreview();
+      }
+      return;
+    }
+
+    titleStatus.className = 'title-status';
+    titleStatus.innerHTML = '<span class="spinner"></span> YouTubeから取得中…';
+
+    const meta = await fetchYoutubeMeta(url);
+    // 取得中にURLが変わっていたら結果を捨てる
+    if(extractVideoId(inpUrl.value) !== vid) return;
+
+    if(meta){
+      inpTitle.value = meta.title;
+      titleWasAutoFilled = true;
+      lastFetchedThumb = { vid, url: meta.thumbnailUrl };
+      updatePreview();
+      titleStatus.className = 'title-status ok';
+      titleStatus.textContent = '取得しました';
+    }else{
+      titleStatus.className = 'title-status fail';
+      titleStatus.textContent = '取得できませんでした（手動で入力してください）';
+    }
+  }
+
+  function updatePreview(){
+    const vid = extractVideoId(inpUrl.value);
+    if(vid){
+      const preferred = (lastFetchedThumb.vid === vid) ? lastFetchedThumb.url : null;
+      preview.innerHTML = thumbImgHtml(vid, preferred, 'preview-img');
+    }else{
+      preview.textContent = inpUrl.value ? 'YouTubeのURLとして認識できませんでした' : 'URLを入力すると、ここにサムネイルが表示されます';
+    }
+  }
+
+  async function saveEntry(){
+    const title = inpTitle.value.trim();
+    const url = inpUrl.value.trim();
+    if(!title && !url){
+      showToast('タイトルかリンクを入力してください');
+      return;
+    }
+    const vid = extractVideoId(url);
+    const thumbnailUrl = (vid && lastFetchedThumb.vid === vid) ? lastFetchedThumb.url : null;
+
+    if(editingId){
+      const e = entries.find(x => x.id === editingId);
+      if(e){
+        e.title = title; e.url = url; e.category = inpCategory.value.trim();
+        e.note = inpNote.value.trim(); e.rating = currentRating;
+        e.thumbnailUrl = thumbnailUrl;
+      }
+      showToast('更新しました');
+    }else{
+      entries.unshift({
+        id: 'e' + Date.now() + Math.random().toString(36).slice(2,7),
+        title, url,
+        category: inpCategory.value.trim(),
+        note: inpNote.value.trim(),
+        rating: currentRating,
+        thumbnailUrl,
+        createdAt: new Date().toISOString()
+      });
+      showToast('記録しました');
+    }
+    closeModal();
+    render();
+    await persist();
+  }
+
+  window.__openLink = (id) => {
+    const e = entries.find(x => x.id === id);
+    if(e && e.url) window.open(e.url, '_blank', 'noopener');
+  };
+  window.__editEntry = (id) => {
+    const e = entries.find(x => x.id === id);
+    if(e) openModal(e);
+  };
+  window.__deleteEntry = async (id) => {
+    const e = entries.find(x => x.id === id);
+    if(!e) return;
+    if(!confirm(`「${e.title || '無題の記録'}」を削除しますか？`)) return;
+    entries = entries.filter(x => x.id !== id);
+    render();
+    await persist();
+    showToast('削除しました');
+  };
+
+  // ---------- events ----------
+  document.getElementById('addBtn').addEventListener('click', ()=> openModal(null));
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+  document.getElementById('saveBtn').addEventListener('click', saveEntry);
+  overlay.addEventListener('click', (ev)=>{ if(ev.target === overlay) closeModal(); });
+  inpUrl.addEventListener('input', ()=>{
+    updatePreview();
+    clearTimeout(titleFetchTimer);
+    titleFetchTimer = setTimeout(()=> runTitleFetch(false), 500);
+  });
+  inpTitle.addEventListener('input', ()=>{ titleWasAutoFilled = false; });
+  refetchTitleBtn.addEventListener('click', ()=> runTitleFetch(true));
+  searchInput.addEventListener('input', render);
+  sortSelect.addEventListener('change', render);
+
+  buildRatingPicker();
+  loadEntries();
+})();
+</script>
+</body>
+</html>
